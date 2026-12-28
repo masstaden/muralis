@@ -284,6 +284,16 @@ public partial class ScreenSettingsViewModel : ObservableObject
     private bool shuffle = true;
 
     [ObservableProperty]
+    private bool flipHorizontal;
+
+    [ObservableProperty]
+    private bool flipVertical;
+
+    // Span is native and bypasses the per-monitor image composer.
+    public bool CanFlip => SelectedMode?.Value != DesktopWallpaperPosition.Span;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanFlip))]
     private DisplayModeOption selectedMode = null!; // assigné par LoadFrom (appelé des deux ctors)
 
     [ObservableProperty]
@@ -358,6 +368,8 @@ public partial class ScreenSettingsViewModel : ObservableObject
             SlideshowInterval = interval,
             Shuffle = Shuffle,
             DisplayMode = SelectedMode.Value,
+            FlipHorizontal = CanFlip && FlipHorizontal,
+            FlipVertical = CanFlip && FlipVertical,
         };
     }
 
@@ -400,6 +412,8 @@ public partial class ScreenSettingsViewModel : ObservableObject
         SelectedIntervalUnit = wholeMinutes ? UnitMinutes : UnitSeconds;
         IntervalValue = wholeMinutes ? interval.TotalMinutes : interval.TotalSeconds;
         Shuffle = config.Shuffle;
+        FlipHorizontal = config.FlipHorizontal;
+        FlipVertical = config.FlipVertical;
         // Fill (premier de la liste) en repli — couvre aussi un Span persisté sur une
         // cible mono-écran, où ce mode n'est pas proposé.
         SelectedMode = AvailableModes.FirstOrDefault(m => m.Value == config.DisplayMode) ?? AvailableModes[0];

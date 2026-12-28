@@ -16,15 +16,15 @@ namespace Muralis.Linux;
 /// </summary>
 public sealed class SkiaImageComposer(ConfigService config) : IImageComposer
 {
-    public Task<string> ComposeAsync(string sourcePath, int targetWidth, int targetHeight, DesktopWallpaperPosition mode) =>
-        Task.Run(() => Compose(sourcePath, targetWidth, targetHeight, mode));
+    public Task<string> ComposeAsync(string sourcePath, int targetWidth, int targetHeight, DesktopWallpaperPosition mode, bool flipHorizontal = false, bool flipVertical = false) =>
+        Task.Run(() => Compose(sourcePath, targetWidth, targetHeight, mode, flipHorizontal, flipVertical));
 
-    public string Compose(string sourcePath, int targetWidth, int targetHeight, DesktopWallpaperPosition mode)
+    public string Compose(string sourcePath, int targetWidth, int targetHeight, DesktopWallpaperPosition mode, bool flipHorizontal = false, bool flipVertical = false)
     {
         Directory.CreateDirectory(config.ComposedDirectory);
         string outputPath = Path.Combine(
             config.ComposedDirectory,
-            CacheKey(sourcePath, targetWidth, targetHeight, mode) + ".png");
+            CacheKey(sourcePath, targetWidth, targetHeight, mode, flipHorizontal, flipVertical) + ".png");
 
         if (File.Exists(outputPath))
         {
@@ -38,7 +38,7 @@ public sealed class SkiaImageComposer(ConfigService config) : IImageComposer
         using var source = Decode(sourcePath);
         using var surface = SKSurface.Create(new SKImageInfo(targetWidth, targetHeight, SKColorType.Rgba8888, SKAlphaType.Opaque))
             ?? throw new InvalidOperationException($"Could not create a {targetWidth}x{targetHeight} surface.");
-        Render(surface.Canvas, source, targetWidth, targetHeight, mode);
+        Render(surface.Canvas, source, targetWidth, targetHeight, mode, flipHorizontal, flipVertical);
 
         using var snapshot = surface.Snapshot();
         using var png = snapshot.Encode(SKEncodedImageFormat.Png, 100)
@@ -59,10 +59,17 @@ public sealed class SkiaImageComposer(ConfigService config) : IImageComposer
             ?? throw new InvalidDataException($"Undecodable image '{path}'.");
     }
 
-    private static void Render(SKCanvas canvas, SKImage source, int tw, int th, DesktopWallpaperPosition mode)
+    private static void Render(SKCanvas canvas, SKImage source, int tw, int th, DesktopWallpaperPosition mode, bool flipHorizontal, bool flipVertical)
     {
         // Fond noir : visible en Fit (bandes), Center et Tile (bords non couverts).
         canvas.Clear(SKColors.Black);
+
+        // Reflect the complete monitor-sized composition, not the original file.
+        if (flipHorizontal || flipVertical)
+        {
+            canvas.Translate(flipHorizontal ? tw : 0, flipVertical ? th : 0);
+            canvas.Scale(flipHorizontal ? -1 : 1, flipVertical ? -1 : 1);
+        }
 
         if (mode == DesktopWallpaperPosition.Tile)
         {
@@ -96,13 +103,16 @@ public sealed class SkiaImageComposer(ConfigService config) : IImageComposer
         }
     }
 
-    private static string CacheKey(string sourcePath, int tw, int th, DesktopWallpaperPosition mode)
+    private static string CacheKey(string sourcePath, int tw, int th, DesktopWallpaperPosition mode, bool flipHorizontal, bool flipVertical)
     {
         long stamp = 0;
         try { stamp = File.GetLastWriteTimeUtc(sourcePath).Ticks; } catch (Exception) { /* source volatile */ }
 
         // Chemin tel quel : les systèmes de fichiers Linux distinguent la casse.
         string raw = $"skia1|{sourcePath}|{stamp}|{tw}x{th}|{mode}";
+        // Keep existing cache keys for unflipped images; never reuse those for a mirror.
+        if (flipHorizontal || flipVertical)
+            raw += $"|flip={flipHorizontal},{flipVertical}";
         return Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(raw)));
     }
 }

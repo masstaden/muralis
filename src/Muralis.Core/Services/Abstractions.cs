@@ -27,7 +27,7 @@ public interface IDesktopBackend
 /// </summary>
 public interface IImageComposer
 {
-    Task<string> ComposeAsync(string sourcePath, int targetWidth, int targetHeight, DesktopWallpaperPosition mode);
+    Task<string> ComposeAsync(string sourcePath, int targetWidth, int targetHeight, DesktopWallpaperPosition mode, bool flipHorizontal = false, bool flipVertical = false);
 }
 
 /// <summary>Chiffrement des clés API persistées (DPAPI sous Windows).</summary>

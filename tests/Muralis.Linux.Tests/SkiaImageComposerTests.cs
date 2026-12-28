@@ -102,6 +102,50 @@ public sealed class SkiaImageComposerTests : IDisposable
         Assert.Equal(Red, result.GetPixel(240, 110));
     }
 
+    [Theory]
+    [InlineData(DesktopWallpaperPosition.Fit)]
+    [InlineData(DesktopWallpaperPosition.Fill)]
+    [InlineData(DesktopWallpaperPosition.Stretch)]
+    [InlineData(DesktopWallpaperPosition.Center)]
+    [InlineData(DesktopWallpaperPosition.Tile)]
+    public void Flip_MirrorsTheComposition_AndHasIndependentCacheKeys(DesktopWallpaperPosition mode)
+    {
+        string source = Path.Combine(_dir, "asymmetric.png");
+        using (var bitmap = new SKBitmap(8, 8))
+        {
+            for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 8; x++)
+                bitmap.SetPixel(x, y, new SKColor((byte)(x * 25), (byte)(y * 25), 90));
+            using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+            File.WriteAllBytes(source, png.ToArray());
+        }
+        byte[] originalBytes = File.ReadAllBytes(source);
+
+        string normalPath = _composer.Compose(source, 12, 8, mode);
+        using var normal = Load(normalPath);
+        var paths = new HashSet<string> { normalPath };
+        foreach (var (horizontal, vertical) in new[] { (true, false), (false, true), (true, true) })
+        {
+            string path = _composer.Compose(source, 12, 8, mode, horizontal, vertical);
+            Assert.True(paths.Add(path));
+            Assert.Equal(path, _composer.Compose(source, 12, 8, mode, horizontal, vertical));
+            using var flipped = Load(path);
+            Assert.Equal((12, 8), (flipped.Width, flipped.Height));
+            for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 12; x++)
+            {
+                var expected = normal.GetPixel(horizontal ? 11 - x : x, vertical ? 7 - y : y);
+                var actual = flipped.GetPixel(x, y);
+                // Bilinear sampling can round one colour channel by one level under reflection.
+                Assert.InRange(Math.Abs(expected.Red - actual.Red), 0, 1);
+                Assert.InRange(Math.Abs(expected.Green - actual.Green), 0, 1);
+                Assert.InRange(Math.Abs(expected.Blue - actual.Blue), 0, 1);
+                Assert.Equal(expected.Alpha, actual.Alpha);
+            }
+        }
+        Assert.Equal(originalBytes, File.ReadAllBytes(source));
+    }
+
     [Fact]
     public void SameRequest_IsServedFromTheCache()
     {

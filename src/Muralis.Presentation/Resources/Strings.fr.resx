@@ -43,6 +43,10 @@
   <data name="Wallpapers_ShuffleDesc"><value>Choisir la prochaine image au hasard</value></data>
   <data name="Wallpapers_DisplayModeTitle"><value>Mode d'affichage</value></data>
   <data name="Wallpapers_DisplayModeDesc"><value>Ajustement de l'image aux dimensions de l'écran</value></data>
+  <data name="Wallpapers_FlipHorizontalTitle"><value>Retourner horizontalement</value></data>
+  <data name="Wallpapers_FlipHorizontalDesc"><value>Inverser ce fond de gauche à droite</value></data>
+  <data name="Wallpapers_FlipVerticalTitle"><value>Retourner verticalement</value></data>
+  <data name="Wallpapers_FlipVerticalDesc"><value>Inverser ce fond de haut en bas</value></data>
   <data name="Wallpapers_ApplyModeToAll"><value>Appliquer à tous les écrans</value></data>
 
   <!-- Cibles / éditeur d'écran -->

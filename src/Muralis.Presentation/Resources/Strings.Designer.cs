@@ -131,6 +131,10 @@ public static class Strings
     public static string Wallpapers_DailyAutoDesc => Get(nameof(Wallpapers_DailyAutoDesc));
     public static string Wallpapers_DisplayModeDesc => Get(nameof(Wallpapers_DisplayModeDesc));
     public static string Wallpapers_DisplayModeTitle => Get(nameof(Wallpapers_DisplayModeTitle));
+    public static string Wallpapers_FlipHorizontalDesc => Get(nameof(Wallpapers_FlipHorizontalDesc));
+    public static string Wallpapers_FlipHorizontalTitle => Get(nameof(Wallpapers_FlipHorizontalTitle));
+    public static string Wallpapers_FlipVerticalDesc => Get(nameof(Wallpapers_FlipVerticalDesc));
+    public static string Wallpapers_FlipVerticalTitle => Get(nameof(Wallpapers_FlipVerticalTitle));
     public static string Wallpapers_FolderTitle => Get(nameof(Wallpapers_FolderTitle));
     public static string Wallpapers_ImageSourceDesc => Get(nameof(Wallpapers_ImageSourceDesc));
     public static string Wallpapers_ImageSourceTitle => Get(nameof(Wallpapers_ImageSourceTitle));

@@ -42,4 +42,10 @@ public class ScreenConfig
     /// de l'écran. Toujours écrit dans config.json : changer ce défaut n'affecte que les
     /// écrans encore jamais configurés.</summary>
     public DesktopWallpaperPosition DisplayMode { get; set; } = DesktopWallpaperPosition.Fit;
+
+    /// <summary>Mirror the composed wallpaper left-to-right, without modifying the source.</summary>
+    public bool FlipHorizontal { get; set; }
+
+    /// <summary>Mirror the composed wallpaper top-to-bottom, without modifying the source.</summary>
+    public bool FlipVertical { get; set; }
 }

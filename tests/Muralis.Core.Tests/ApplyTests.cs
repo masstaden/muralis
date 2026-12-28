@@ -51,6 +51,52 @@ public sealed class ApplyTests : IDisposable
     }
 
     [Fact]
+    public async Task Apply_OneWallpaper_CanBeMirroredOnJustOneScreen()
+    {
+        var monitors = new[] { Monitor("A", 0), Monitor("B", 1920) };
+        string image = Image("shared.png");
+        var config = new AppConfig
+        {
+            Screens =
+            [
+                new ScreenConfig { DeviceId = "A", SourcePath = image },
+                new ScreenConfig { DeviceId = "B", SourcePath = image, FlipHorizontal = true },
+            ],
+        };
+        var composer = new RecordingComposer();
+        var desktop = new Fakes.Desktop();
+        var service = new WallpaperService(composer, desktop, TimeSpan.Zero);
+
+        Assert.Equal(new ApplyReport(2, 0), await service.ApplyAsync(config, monitors));
+        Assert.Equal(image + ":False:False", desktop.Current["A"]);
+        Assert.Equal(image + ":True:False", desktop.Current["B"]);
+    }
+
+    private sealed class RecordingComposer : IImageComposer
+    {
+        public Task<string> ComposeAsync(string sourcePath, int targetWidth, int targetHeight,
+            DesktopWallpaperPosition mode, bool flipHorizontal = false, bool flipVertical = false) =>
+            Task.FromResult($"{sourcePath}:{flipHorizontal}:{flipVertical}");
+    }
+
+    [Fact]
+    public async Task Slideshow_ForwardsFlipOptionsForEachNewImage()
+    {
+        var (slideshow, wallpapers, _, config) = WebSlideshow(imageDelay: TimeSpan.Zero);
+        config.Screens[0].FlipHorizontal = true;
+        config.Screens[0].FlipVertical = true;
+        try
+        {
+            slideshow.Restart(config, [Monitor("A", 0)]);
+            await WaitUntil(() => wallpapers.Applied.Count == 1);
+            var applied = Assert.Single(wallpapers.Applied);
+            Assert.True(applied.FlipHorizontal);
+            Assert.True(applied.FlipVertical);
+        }
+        finally { slideshow.Stop(); }
+    }
+
+    [Fact]
     public async Task Apply_NeverThrows_InUnifiedMode()
     {
         var config = new AppConfig { Unified = true, UnifiedConfig = new ScreenConfig { SourcePath = Image("all.png") } };
@@ -157,22 +203,22 @@ public sealed class ApplyTests : IDisposable
     {
         public string? FailOn { get; init; }
 
-        public ConcurrentQueue<(string DeviceId, string Path)> Applied { get; } = new();
+        public ConcurrentQueue<(string DeviceId, string Path, bool FlipHorizontal, bool FlipVertical)> Applied { get; } = new();
 
-        public override async Task ApplyMonitorAsync(MonitorInfo monitor, string imagePath, DesktopWallpaperPosition displayMode)
+        public override async Task ApplyMonitorAsync(MonitorInfo monitor, string imagePath, DesktopWallpaperPosition displayMode, bool flipHorizontal = false, bool flipVertical = false)
         {
             await Task.Yield(); // asynchrone comme la vraie composition
             if (FailOn == monitor.DeviceId || FailOn == "*")
                 throw new NotSupportedException("No imaging component suitable to complete this operation.");
-            Applied.Enqueue((monitor.DeviceId, imagePath));
+            Applied.Enqueue((monitor.DeviceId, imagePath, flipHorizontal, flipVertical));
         }
 
-        public override async Task ApplyAllMonitorsAsync(string imagePath, DesktopWallpaperPosition displayMode, IReadOnlyList<MonitorInfo> monitors)
+        public override async Task ApplyAllMonitorsAsync(string imagePath, DesktopWallpaperPosition displayMode, IReadOnlyList<MonitorInfo> monitors, bool flipHorizontal = false, bool flipVertical = false)
         {
             await Task.Yield();
             if (FailOn == "*")
                 throw new NotSupportedException("No imaging component suitable to complete this operation.");
-            Applied.Enqueue((string.Empty, imagePath));
+            Applied.Enqueue((string.Empty, imagePath, flipHorizontal, flipVertical));
         }
     }
 

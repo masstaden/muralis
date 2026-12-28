@@ -170,6 +170,32 @@
             </StackPanel>
           </ui:FASettingsExpander.Footer>
         </ui:FASettingsExpander>
+
+        <ui:FASettingsExpander Margin="0,4,0,0"
+                               IsVisible="{Binding CanFlip}"
+                               Header="{x:Static res:Strings.Wallpapers_FlipHorizontalTitle}"
+                               Description="{x:Static res:Strings.Wallpapers_FlipHorizontalDesc}">
+          <ui:FASettingsExpander.IconSource>
+            <ui:FASymbolIconSource Symbol="Image" />
+          </ui:FASettingsExpander.IconSource>
+          <ui:FASettingsExpander.Footer>
+            <ToggleSwitch AutomationProperties.Name="{x:Static res:Strings.Wallpapers_FlipHorizontalTitle}"
+                          IsChecked="{Binding FlipHorizontal, Mode=TwoWay}" OnContent="" OffContent="" />
+          </ui:FASettingsExpander.Footer>
+        </ui:FASettingsExpander>
+
+        <ui:FASettingsExpander Margin="0,4,0,0"
+                               IsVisible="{Binding CanFlip}"
+                               Header="{x:Static res:Strings.Wallpapers_FlipVerticalTitle}"
+                               Description="{x:Static res:Strings.Wallpapers_FlipVerticalDesc}">
+          <ui:FASettingsExpander.IconSource>
+            <ui:FASymbolIconSource Symbol="Image" />
+          </ui:FASettingsExpander.IconSource>
+          <ui:FASettingsExpander.Footer>
+            <ToggleSwitch AutomationProperties.Name="{x:Static res:Strings.Wallpapers_FlipVerticalTitle}"
+                          IsChecked="{Binding FlipVertical, Mode=TwoWay}" OnContent="" OffContent="" />
+          </ui:FASettingsExpander.Footer>
+        </ui:FASettingsExpander>
       </StackPanel>
     </DataTemplate>
   </UserControl.Resources>

@@ -47,7 +47,7 @@ public sealed class SettingsWindowTests : IDisposable
 
     private sealed class FakeComposer : IImageComposer
     {
-        public Task<string> ComposeAsync(string sourcePath, int targetWidth, int targetHeight, DesktopWallpaperPosition mode) =>
+        public Task<string> ComposeAsync(string sourcePath, int targetWidth, int targetHeight, DesktopWallpaperPosition mode, bool flipHorizontal = false, bool flipVertical = false) =>
             Task.FromResult(sourcePath);
     }
 

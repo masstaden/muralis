@@ -87,7 +87,7 @@ public class SlideshowService
             var unified = config.UnifiedConfig;
             // Pas d'écran destinataire unique : l'adaptation Wallhaven par écran est omise.
             AddTargetSafely(config, unified, monitor: null,
-                path => _wallpaperService.ApplyAllMonitorsAsync(path, unified.DisplayMode, monitors));
+                path => _wallpaperService.ApplyAllMonitorsAsync(path, unified.DisplayMode, monitors, unified.FlipHorizontal, unified.FlipVertical));
             return;
         }
 
@@ -98,7 +98,7 @@ public class SlideshowService
             {
                 var target = monitor;
                 AddTargetSafely(config, screen, monitor,
-                    path => _wallpaperService.ApplyMonitorAsync(target, path, screen.DisplayMode));
+                    path => _wallpaperService.ApplyMonitorAsync(target, path, screen.DisplayMode, screen.FlipHorizontal, screen.FlipVertical));
             }
         }
     }

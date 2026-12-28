@@ -129,6 +129,8 @@ public static class ConfigMigrations
         if (config.Version < 3)
             config.PauseDuringFullscreen = true;
 
+        // V4 : les deux options de miroir sont additives et valent false dans les anciennes
+        // configurations (valeur par défaut de désérialisation).
         if (config.Version < AppConfig.CurrentVersion)
         {
             config.Version = AppConfig.CurrentVersion;

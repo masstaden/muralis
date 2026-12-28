@@ -43,6 +43,10 @@
   <data name="Wallpapers_ShuffleDesc"><value>Pick the next image at random</value></data>
   <data name="Wallpapers_DisplayModeTitle"><value>Display mode</value></data>
   <data name="Wallpapers_DisplayModeDesc"><value>How the image fits the screen</value></data>
+  <data name="Wallpapers_FlipHorizontalTitle"><value>Flip horizontally</value></data>
+  <data name="Wallpapers_FlipHorizontalDesc"><value>Mirror this wallpaper left to right</value></data>
+  <data name="Wallpapers_FlipVerticalTitle"><value>Flip vertically</value></data>
+  <data name="Wallpapers_FlipVerticalDesc"><value>Mirror this wallpaper top to bottom</value></data>
   <data name="Wallpapers_ApplyModeToAll"><value>Apply to all screens</value></data>
 
   <!-- Cibles / éditeur d'écran -->

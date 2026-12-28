@@ -53,6 +53,31 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
+    public void FlipOptions_DefaultOffForOldConfigs_AndPersistPerScreen()
+    {
+        File.WriteAllText(ConfigPath, """
+            { "Version": 3, "Screens": [{"DeviceId":"left"},{"DeviceId":"right"}] }
+            """);
+        var service = NewService();
+        var config = RunStartup(service);
+        Assert.Equal(AppConfig.CurrentVersion, config.Version);
+        Assert.All(config.Screens, screen =>
+        {
+            Assert.False(screen.FlipHorizontal);
+            Assert.False(screen.FlipVertical);
+        });
+        config.Screens[1].FlipHorizontal = true;
+        config.Screens[1].FlipVertical = true;
+        service.Save(config);
+
+        var reloaded = NewService().Load();
+        Assert.False(reloaded.Screens[0].FlipHorizontal);
+        Assert.False(reloaded.Screens[0].FlipVertical);
+        Assert.True(reloaded.Screens[1].FlipHorizontal);
+        Assert.True(reloaded.Screens[1].FlipVertical);
+    }
+
+    [Fact]
     public void Save_RoundTrips_AndLeavesNoTempFile()
     {
         NewService().Save(SampleConfig());

@@ -48,7 +48,7 @@ public class WallpaperService
             if (unified.Mode == WallpaperMode.Fixed && HasImage(unified))
             {
                 return await TryApplyAsync("all screens", unified.SourcePath,
-                    () => ApplyAllMonitorsAsync(unified.SourcePath, unified.DisplayMode, monitors));
+                    () => ApplyAllMonitorsAsync(unified.SourcePath, unified.DisplayMode, monitors, unified.FlipHorizontal, unified.FlipVertical));
             }
             return ApplyReport.Empty;
         }
@@ -60,7 +60,7 @@ public class WallpaperService
             if (screen is { Mode: WallpaperMode.Fixed } && HasImage(screen))
             {
                 tasks.Add(TryApplyAsync(monitor.DeviceId, screen.SourcePath,
-                    () => ApplyMonitorAsync(monitor, screen.SourcePath, screen.DisplayMode)));
+                    () => ApplyMonitorAsync(monitor, screen.SourcePath, screen.DisplayMode, screen.FlipHorizontal, screen.FlipVertical)));
             }
         }
 
@@ -88,9 +88,9 @@ public class WallpaperService
     /// Pose une image sur un moniteur donné, pré-composée à sa taille pixel (position globale
     /// neutre : l'image étant déjà au bon format, Fill la rend 1:1).
     /// </summary>
-    public virtual async Task ApplyMonitorAsync(MonitorInfo monitor, string imagePath, DesktopWallpaperPosition displayMode)
+    public virtual async Task ApplyMonitorAsync(MonitorInfo monitor, string imagePath, DesktopWallpaperPosition displayMode, bool flipHorizontal = false, bool flipVertical = false)
     {
-        string composed = await _composer.ComposeAsync(imagePath, monitor.Width, monitor.Height, displayMode);
+        string composed = await _composer.ComposeAsync(imagePath, monitor.Width, monitor.Height, displayMode, flipHorizontal, flipVertical);
         await _batcher.Enqueue(new PoseRequest(monitor.DeviceId, composed, DesktopWallpaperPosition.Fill));
     }
 
@@ -99,18 +99,18 @@ public class WallpaperService
     /// Windows étale nativement l'image sur toute la surface ; sinon elle est composée à la
     /// résolution de chaque moniteur puis assignée individuellement, dans un même lot.
     /// </summary>
-    public virtual async Task ApplyAllMonitorsAsync(string imagePath, DesktopWallpaperPosition displayMode, IReadOnlyList<MonitorInfo> monitors)
+    public virtual async Task ApplyAllMonitorsAsync(string imagePath, DesktopWallpaperPosition displayMode, IReadOnlyList<MonitorInfo> monitors, bool flipHorizontal = false, bool flipVertical = false)
     {
         if (displayMode == DesktopWallpaperPosition.Span)
         {
-            await _batcher.Enqueue(new PoseRequest(null, imagePath, DesktopWallpaperPosition.Span)); // null = tous
+            await _batcher.Enqueue(new PoseRequest(null, imagePath, DesktopWallpaperPosition.Span)); // null = tous; le miroir ne s’applique pas au span natif
             return;
         }
 
         // Toutes les compositions d'abord, puis toutes les poses ensemble.
         var composed = new List<(MonitorInfo Monitor, string Path)>();
         foreach (var monitor in monitors)
-            composed.Add((monitor, await _composer.ComposeAsync(imagePath, monitor.Width, monitor.Height, displayMode)));
+            composed.Add((monitor, await _composer.ComposeAsync(imagePath, monitor.Width, monitor.Height, displayMode, flipHorizontal, flipVertical)));
 
         await Task.WhenAll(composed.Select(c =>
             _batcher.Enqueue(new PoseRequest(c.Monitor.DeviceId, c.Path, DesktopWallpaperPosition.Fill))));

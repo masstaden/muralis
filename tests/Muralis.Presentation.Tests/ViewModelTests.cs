@@ -36,6 +36,27 @@ public sealed class ViewModelTests : IDisposable
         return folder;
     }
 
+    [Fact]
+    public void FlipSettings_RoundTrip_AndAreUnavailableForSpan()
+    {
+        var sources = new SourcesViewModel(Config());
+        var vm = new ScreenSettingsViewModel(
+            new ScreenConfig { FlipHorizontal = true, FlipVertical = false },
+            sources.EditorRandomOptions, sources.EditorDailyOptions,
+            new FakeFileDialogs(), new FakeThumbnailLoader());
+        Assert.True(vm.CanFlip);
+        Assert.True(vm.FlipHorizontal);
+        Assert.False(vm.FlipVertical);
+        vm.FlipVertical = true;
+        Assert.True(vm.ToConfig().FlipHorizontal);
+        Assert.True(vm.ToConfig().FlipVertical);
+
+        vm.SelectedMode = vm.AvailableModes.Single(mode => mode.Value == DesktopWallpaperPosition.Span);
+        Assert.False(vm.CanFlip);
+        Assert.False(vm.ToConfig().FlipHorizontal);
+        Assert.False(vm.ToConfig().FlipVertical);
+    }
+
     // ---- Textes de l'UI ----
 
     [Fact]

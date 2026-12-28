@@ -287,6 +287,38 @@
                             SelectedItem="{Binding SelectedMode}" />
                     </StackPanel>
                 </ui:CardControl>
+
+                <ui:CardControl Margin="0,4,0,0" Visibility="{Binding CanFlip, Converter={StaticResource BoolToVis}}">
+                    <ui:CardControl.Icon>
+                        <ui:FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE786;" />
+                    </ui:CardControl.Icon>
+                    <ui:CardControl.Header>
+                        <StackPanel>
+                            <TextBlock Style="{DynamicResource BodyTextBlockStyle}" Text="{x:Static res:Strings.Wallpapers_FlipHorizontalTitle}" />
+                            <TextBlock Style="{DynamicResource CaptionTextBlockStyle}"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Static res:Strings.Wallpapers_FlipHorizontalDesc}" />
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <ui:ToggleSwitch AutomationProperties.Name="{x:Static res:Strings.Wallpapers_FlipHorizontalTitle}"
+                                     IsChecked="{Binding FlipHorizontal, Mode=TwoWay}" />
+                </ui:CardControl>
+
+                <ui:CardControl Margin="0,4,0,0" Visibility="{Binding CanFlip, Converter={StaticResource BoolToVis}}">
+                    <ui:CardControl.Icon>
+                        <ui:FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE786;" />
+                    </ui:CardControl.Icon>
+                    <ui:CardControl.Header>
+                        <StackPanel>
+                            <TextBlock Style="{DynamicResource BodyTextBlockStyle}" Text="{x:Static res:Strings.Wallpapers_FlipVerticalTitle}" />
+                            <TextBlock Style="{DynamicResource CaptionTextBlockStyle}"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       Text="{x:Static res:Strings.Wallpapers_FlipVerticalDesc}" />
+                        </StackPanel>
+                    </ui:CardControl.Header>
+                    <ui:ToggleSwitch AutomationProperties.Name="{x:Static res:Strings.Wallpapers_FlipVerticalTitle}"
+                                     IsChecked="{Binding FlipVertical, Mode=TwoWay}" />
+                </ui:CardControl>
             </StackPanel>
         </DataTemplate>
     </Page.Resources>

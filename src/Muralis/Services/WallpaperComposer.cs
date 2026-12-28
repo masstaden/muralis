@@ -35,17 +35,17 @@ public class WallpaperComposer : IImageComposer
     /// <paramref name="targetHeight"/> pixels selon <paramref name="mode"/>. Retourne le chemin du PNG
     /// (mis en cache : une même combinaison source/taille/mode n'est pas recomposée).
     /// </summary>
-    public Task<string> ComposeAsync(string sourcePath, int targetWidth, int targetHeight, DesktopWallpaperPosition mode) =>
-        _worker.Run(() => Compose(sourcePath, targetWidth, targetHeight, mode));
+    public Task<string> ComposeAsync(string sourcePath, int targetWidth, int targetHeight, DesktopWallpaperPosition mode, bool flipHorizontal = false, bool flipVertical = false) =>
+        _worker.Run(() => Compose(sourcePath, targetWidth, targetHeight, mode, flipHorizontal, flipVertical));
 
     /// <summary>Version synchrone de <see cref="ComposeAsync"/>, sur le thread appelant (STA requis).</summary>
-    public string Compose(string sourcePath, int targetWidth, int targetHeight, DesktopWallpaperPosition mode)
+    public string Compose(string sourcePath, int targetWidth, int targetHeight, DesktopWallpaperPosition mode, bool flipHorizontal = false, bool flipVertical = false)
     {
         Directory.CreateDirectory(_config.ComposedDirectory);
 
         string outputPath = Path.Combine(
             _config.ComposedDirectory,
-            CacheKey(sourcePath, targetWidth, targetHeight, mode) + ".png");
+            CacheKey(sourcePath, targetWidth, targetHeight, mode, flipHorizontal, flipVertical) + ".png");
 
         if (File.Exists(outputPath))
         {
@@ -58,12 +58,12 @@ public class WallpaperComposer : IImageComposer
 
         var stopwatch = Stopwatch.StartNew();
         var source = LoadBitmap(sourcePath);
-        var rendered = Render(source, targetWidth, targetHeight, mode);
+        var rendered = Render(source, targetWidth, targetHeight, mode, flipHorizontal, flipVertical);
         if (IsEmptyRender(rendered))
         {
             // Un seul retry immédiat : le device se rétablit parfois dans la foulée,
             // et un écran en mode fixe n'aurait pas de tick suivant pour retenter.
-            rendered = Render(source, targetWidth, targetHeight, mode);
+            rendered = Render(source, targetWidth, targetHeight, mode, flipHorizontal, flipVertical);
             if (IsEmptyRender(rendered))
                 throw new InvalidOperationException(
                     $"Empty render for '{sourcePath}' ({targetWidth}x{targetHeight}): RenderTargetBitmap produced nothing.");
@@ -95,7 +95,7 @@ public class WallpaperComposer : IImageComposer
         }
     }
 
-    private static RenderTargetBitmap Render(BitmapSource source, int tw, int th, DesktopWallpaperPosition mode)
+    private static RenderTargetBitmap Render(BitmapSource source, int tw, int th, DesktopWallpaperPosition mode, bool flipHorizontal, bool flipVertical)
     {
         var visual = new DrawingVisual();
         using (DrawingContext dc = visual.RenderOpen())
@@ -107,6 +107,10 @@ public class WallpaperComposer : IImageComposer
 
             double sw = source.PixelWidth;
             double sh = source.PixelHeight;
+
+            // Reflect the entire monitor-sized composition around its centre, including tiles.
+            if (flipHorizontal || flipVertical)
+                dc.PushTransform(new ScaleTransform(flipHorizontal ? -1 : 1, flipVertical ? -1 : 1, tw / 2.0, th / 2.0));
 
             switch (mode)
             {
@@ -137,6 +141,9 @@ public class WallpaperComposer : IImageComposer
                     dc.DrawImage(source, target);
                     break;
             }
+
+            if (flipHorizontal || flipVertical)
+                dc.Pop();
         }
 
         var rtb = new RenderTargetBitmap(tw, th, 96, 96, PixelFormats.Pbgra32);
@@ -186,7 +193,7 @@ public class WallpaperComposer : IImageComposer
         File.Move(tmp, path, overwrite: true);
     }
 
-    private static string CacheKey(string sourcePath, int tw, int th, DesktopWallpaperPosition mode)
+    private static string CacheKey(string sourcePath, int tw, int th, DesktopWallpaperPosition mode, bool flipHorizontal, bool flipVertical)
     {
         long stamp = 0;
         try { stamp = File.GetLastWriteTimeUtc(sourcePath).Ticks; } catch { /* source volatile */ }
@@ -194,6 +201,9 @@ public class WallpaperComposer : IImageComposer
         // « v3 » : invalide les caches antérieurs à la garde anti-rendu-vide, potentiellement
         // empoisonnés par des PNG transparents (issue #35). « v2 » : décodage strict (issue #20).
         string raw = $"v3|{sourcePath.ToLowerInvariant()}|{stamp}|{tw}x{th}|{mode}";
+        // Keep existing cache keys for unflipped images; never reuse those for a mirror.
+        if (flipHorizontal || flipVertical)
+            raw += $"|flip={flipHorizontal},{flipVertical}";
         byte[] hash = SHA1.HashData(Encoding.UTF8.GetBytes(raw));
         return Convert.ToHexString(hash);
     }

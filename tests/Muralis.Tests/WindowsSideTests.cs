@@ -71,6 +71,45 @@ public sealed class WindowsSideTests : IDisposable
         Assert.True(File.Exists(composed));
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task Composition_MirrorsPixels_AndDoesNotReuseUnflippedCache(bool horizontal, bool vertical)
+    {
+        const int width = 8, height = 8;
+        string source = Path.Combine(_dir, "asymmetric.png");
+        byte[] pixels = Enumerable.Range(0, width * height).Select(i => (byte)(i * 4)).ToArray();
+        var bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Gray8, null, pixels, width);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using (var stream = File.Create(source)) encoder.Save(stream);
+        byte[] sourceBytes = File.ReadAllBytes(source);
+
+        var composer = new WallpaperComposer(new ConfigService(Path.Combine(_dir, "data")));
+        string normalPath = await composer.ComposeAsync(source, width, height, DesktopWallpaperPosition.Stretch);
+        string flippedPath = await composer.ComposeAsync(source, width, height, DesktopWallpaperPosition.Stretch, horizontal, vertical);
+        Assert.NotEqual(normalPath, flippedPath);
+        Assert.Equal(flippedPath, await composer.ComposeAsync(source, width, height, DesktopWallpaperPosition.Stretch, horizontal, vertical));
+
+        static byte[] ReadPixels(string path)
+        {
+            using var stream = File.OpenRead(path);
+            var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0];
+            var gray = new FormatConvertedBitmap(frame, PixelFormats.Gray8, null, 0);
+            byte[] result = new byte[gray.PixelWidth * gray.PixelHeight];
+            gray.CopyPixels(result, gray.PixelWidth, 0);
+            return result;
+        }
+
+        byte[] normal = ReadPixels(normalPath);
+        byte[] flipped = ReadPixels(flippedPath);
+        for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+            Assert.Equal(normal[(vertical ? height - 1 - y : y) * width + (horizontal ? width - 1 - x : x)], flipped[y * width + x]);
+        Assert.Equal(sourceBytes, File.ReadAllBytes(source));
+    }
+
     [Fact]
     public async Task UndecodableSource_RaisesInvalidData_PerTheComposerContract()
     {
