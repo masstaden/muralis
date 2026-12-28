@@ -7,11 +7,11 @@
 <p align="center">
   A tray-first, multi-monitor wallpaper manager for Windows 11.
   <br />
-  <a href="https://github.com/aetherishq/muralis/releases/latest"><img src="https://img.shields.io/github/v/release/aetherishq/muralis" alt="Latest release" /></a>
+  <a href="https://github.com/masstaden/muralis/releases/latest"><img src="https://img.shields.io/github/v/release/masstaden/muralis" alt="Latest release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0" /></a>
 </p>
 
-> **Mirroring development build (modified 2026-12-28):** adds per-screen horizontal and vertical mirroring to upstream Muralis commit `80109e9`. This is an unofficial modification, not an upstream release. The GPL-3.0 license and original attribution are retained.
+> **Mirroring development build (modified 2026-12-28):** adds per-screen horizontal and vertical mirroring to upstream Muralis commit `80109e9`. This is an unofficial modification of [aetherishq/muralis](https://github.com/aetherishq/muralis), not an upstream release. The GPL-3.0 license and original attribution are retained.
 
 Muralis lives in the notification area and gives every monitor its own wallpaper setup — a fixed image, a local-folder slideshow, or a web source — with a display mode chosen per screen. The UI is built with WPF and Fluent design (Mica), and blends into Windows 11 Settings.
 
@@ -37,16 +37,15 @@ Muralis lives in the notification area and gives every monitor its own wallpaper
 
 ## Installation
 
-Download `Muralis-Setup-x.y.z.exe` from the [latest release](https://github.com/aetherishq/muralis/releases/latest) and run it — the installer is bilingual (English/French) and the app is self-contained, no runtime to install. An optional task starts Muralis with Windows, minimized to the tray.
+Download `Muralis-Mirroring-Windows-x64.zip` from the [latest release](https://github.com/masstaden/muralis/releases/latest), extract it, and run `Muralis.exe`. The app is self-contained; no .NET runtime installation is needed. Exit the original Muralis first and back up `%LocalAppData%\Muralis\config.json`: the mirroring build migrates settings to schema version 4. Restore the backup before reverting to an older version. The original project still offers its own installer separately.
 
-Settings and caches live in `%LocalAppData%\Muralis` (per-user); uninstalling removes the app and its registry entries.
+Settings and caches live in `%LocalAppData%\Muralis` (per-user). The mirroring ZIP is not an installer and shares the original app’s settings.
 
 ## A note on SmartScreen
 
-Muralis releases are currently **not code-signed** — free open-source signing was
+This Muralis mirroring release is **not code-signed** — free open-source signing was
 applied for, but the project is still too young to qualify. Windows SmartScreen may
-therefore show a "Windows protected your PC" prompt when you run the installer: click
-**More info → Run anyway**. SmartScreen reputation builds as clean downloads
+therefore show a "Windows protected your PC" prompt when you run the executable. Verify the source and build before deciding to run unsigned software. SmartScreen reputation builds as clean downloads
 accumulate, and code signing will be revisited as the project grows.
 
 Muralis stores everything locally, sends no telemetry, and only contacts an image API
@@ -76,7 +75,7 @@ Your settings live in `%LocalAppData%\Muralis\config.json`, with the previous ve
 Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download) (Windows).
 
 ```powershell
-git clone https://github.com/aetherishq/muralis.git
+git clone https://github.com/masstaden/muralis.git
 cd muralis
 dotnet build src/Muralis/Muralis.csproj
 dotnet test Muralis.slnx   # unit tests
